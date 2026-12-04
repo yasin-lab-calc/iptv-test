@@ -312,25 +312,26 @@ function apiUrl(path){
   return u.toString();
 }
 
+function apiFail(kind, msg){ var e = new Error(msg); e.kind = kind; return e; }
+
 function api(path){
   var ctl = new AbortController();
   var timer = setTimeout(function(){ ctl.abort(); }, 20000);
   return fetch(apiUrl(path), {signal: ctl.signal, cache:'no-store', referrerPolicy:'no-referrer'})
     .then(function(r){
-      if (!r.ok) throw new Error('السيرفر رد بكود ' + r.status);
+      if (!r.ok) throw apiFail('http', 'السيرفر رد بكود ' + r.status + (r.status === 404 ? ' — الرابط غالبًا غلط' : ''));
       return r.text();
     })
     .then(function(txt){
-      var j;
-      try { j = JSON.parse(txt); }
-      catch(e){ throw new Error('الرد مش JSON (غالبًا صفحة ويب بدل بيانات): ' + txt.slice(0, 70).replace(/\s+/g,' ')); }
-      return j;
+      try { return JSON.parse(txt); }
+      catch(e){ throw apiFail('body', 'الرد مش بيانات JSON (غالبًا صفحة ويب): ' + txt.slice(0, 60).replace(/\s+/g,' ')); }
     })
     .catch(function(e){
-      if (e.name === 'AbortError') throw new Error('السيرفر ما ردّش خلال 20 ثانية');
-      throw e;
-    })
-    .then(function(j){ clearTimeout(timer); return j; }, function(e){ clearTimeout(timer); throw e; });
+      clearTimeout(timer);
+      if (e && e.kind) throw e;
+      if (e && e.name === 'AbortError') throw apiFail('timeout', 'السيرفر ما ردّش خلال 20 ثانية');
+      throw apiFail('net', 'المتصفح مش قادر يكلّم السيرفر');
+    });
 }
 
 function probeReachable(){
@@ -350,6 +351,7 @@ function stopPlayback(){
 function playUrl(url, kind){
   return new Promise(function(resolve){
     stopPlayback();
+    video.muted = true;
     var done = false, timer;
     function finish(ok, detail){
       if (done) return;
@@ -367,6 +369,7 @@ function playUrl(url, kind){
       finish(false, e ? (codes[e.code] || ('كود ' + e.code)) : 'خطأ غير معروف');
     };
     timer = setTimeout(function(){ finish(false, 'مفيش تشغيل خلال 25 ثانية'); }, 25000);
+    log('الصوت مقفول في الاختبار لحد ما المتصفح يسمح بالتشغيل؛ افتحه من علامة الصوت في المشغل.', 'info');
 
     var useHlsJs = (kind === 'hls') && hasHlsJs;
     if (useHlsJs) {
@@ -445,12 +448,19 @@ function testConnection(){
       return true;
     })
     .catch(function(e){
+      if (e && e.kind && e.kind !== 'net') {
+        var m0 = e.message;
+        log(m0, 'err');
+        setStep(1, 'fail', m0);
+        repLine('1) الاتصال بالسيرفر: ❌ ' + m0 + ' | ' + maskHostInfo());
+        return false;
+      }
       return probeReachable().then(function(reach){
         var m;
         if (reach) {
           m = 'السيرفر موجود لكنه مش بيسمح للمتصفح يقرأ الرد (CORS). ده أهم سؤال في الاختبار.';
         } else {
-          m = 'مش قادر أوصل للسيرفر خالص من الجهاز ده: ' + e.message;
+          m = 'مش قادر أوصل للسيرفر خالص من الجهاز ده (الرابط غلط، أو السيرفر واقف، أو النت).';
         }
         log(m, 'err');
         if (reach) log('المتصفح وصل للسيرفر فعلا لكن منع قراءة البيانات.', 'warn');
@@ -661,6 +671,7 @@ function runAll(){
 /* ---------- demo ---------- */
 function runDemo(){
   log('بث تجريبي عام (مش من سيرفرك) — ده بيختبر المشغل نفسه بس', 'info');
+  log('الصوت مقفول تلقائيًا؛ افتحه من علامة الصوت في المشغل.', 'info');
   $('#ph').style.display = 'grid';
   playUrl(HLS_URL, 'hls').then(function(r){
     if (r.ok) {
@@ -681,6 +692,7 @@ $('#playChan').addEventListener('click', function(){
   var id = $('#chan').value;
   if (!id) return;
   var url = buildLiveUrl(id, 'm3u8');
+  video.muted = false;
   log('بنجرب قناة تانية: ' + id, 'info');
   playUrl(url, 'hls').then(function(r){
     if (r.ok) { log('القناة شغالة ✓', 'ok'); return; }
