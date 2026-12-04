@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1226">
+<title>اختبار مشغل IPTV</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23132040'/%3E%3Cpath d='M26 20l20 12-20 12z' fill='%232ee6c5'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;
+  background:#070b18;color:#e8eefc;min-height:100vh;direction:rtl;
+  background-image:radial-gradient(900px 500px at 85% -10%,#1b2a5e 0%,transparent 60%),
+                   radial-gradient(700px 400px at 0% 0%,#123a44 0%,transparent 55%),
+                   linear-gradient(180deg,#070b18,#0b1226 40%,#070b18);
+  background-attachment:fixed;
+}
+.wrap{max-width:680px;margin:0 auto;padding:0 0 calc(env(safe-area-inset-bottom) + 18px)}
+
+/* ===== header ===== */
+.top{
+  padding:calc(env(safe-area-inset-top) + 22px) 18px 20px;
+  background:linear-gradient(120deg,#3a2c8f 0%,#5b2fa8 38%,#1f6f8b 100%);
+  border-radius:0 0 28px 28px;position:relative;overflow:hidden;
+  box-shadow:0 10px 30px #0006;
+}
+.top:after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,#2ee6c533,transparent 70%);top:-90px;left:-40px}
+.top .row1{display:flex;align-items:center;gap:12px;position:relative}
+.logo{width:50px;height:50px;border-radius:16px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(135deg,#2ee6c5,#5b9dff);box-shadow:0 6px 18px #2ee6c555}
+.logo svg{width:26px;height:26px;fill:#08243a}
+.top h1{font-size:20px;margin:0 0 3px;font-weight:800;letter-spacing:.2px}
+.top p{margin:0;font-size:13px;color:#d9e3ff;opacity:.95;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;position:relative}
+.chip{font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:999px;
+  background:#ffffff1c;border:1px solid #ffffff2e;color:#eaf1ff}
+.chip b{font-weight:800;color:#a9f6e6}
+
+/* ===== cards ===== */
+.card{background:#111a2e;border:1px solid #22304f;border-radius:20px;padding:16px;margin:14px 14px 0;
+  box-shadow:0 6px 22px #0004}
+.card.hl{border-color:#2b4a7a}
+.card h2{font-size:15px;margin:0 0 4px;font-weight:800;display:flex;align-items:center;gap:8px}
+.card h2 .dot{width:9px;height:9px;border-radius:50%;background:#2ee6c5;flex:none;box-shadow:0 0 10px #2ee6c5}
+.card .sub{font-size:12px;color:#93a3c4;margin:0 0 14px;line-height:1.6}
+
+/* ===== inputs ===== */
+label{display:block;font-size:12.5px;font-weight:700;color:#b9c8e6;margin:0 0 6px}
+.field{position:relative;margin-bottom:12px}
+input[type=text],input[type=password],input[type=url]{
+  width:100%;padding:14px 14px;border-radius:14px;border:1px solid #2b3a5c;
+  background:#0b1322;color:#eef4ff;font-size:16px;font-family:inherit;outline:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+input:focus{border-color:#5b9dff;box-shadow:0 0 0 3px #5b9dff33}
+input::placeholder{color:#5d6f92}
+.eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);background:#1b2740;border:0;
+  color:#a9bde0;font-size:12px;font-weight:700;padding:8px 10px;border-radius:10px;font-family:inherit}
+.dir-ltr{direction:ltr;text-align:left}
+
+/* ===== info box ===== */
+.info{display:flex;gap:10px;background:#122a45;border:1px solid #2a5c8f;border-radius:14px;
+  padding:11px 12px;font-size:12.5px;color:#cfe2ff;line-height:1.6;margin:2px 0 14px}
+.info .ic{flex:none;width:20px;height:20px;border-radius:50%;background:#2f7fd1;color:#fff;
+  display:grid;place-items:center;font-weight:800;font-size:12px;margin-top:1px}
+.info.warnbox{background:#2a1b2a;border-color:#7a3b5f;color:#ffd9ea}
+.info.warnbox .ic{background:#a3417a}
+
+/* ===== buttons ===== */
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
+  padding:15px 16px;border:0;border-radius:16px;font-size:16px;font-weight:800;
+  font-family:inherit;color:#06202e;cursor:pointer;
+  background:linear-gradient(135deg,#2ee6c5,#5b9dff);box-shadow:0 8px 22px #2ee6c533;
+  transition:transform .12s,opacity .12s}
+.btn:active{transform:scale(.985)}
+.btn:disabled{opacity:.45;box-shadow:none}
+.btn.alt{background:#1a2743;color:#d7e4ff;border:1px solid #2e4067;box-shadow:none}
+.btn.ghost{background:transparent;color:#9db1d6;border:1px solid #26344f;box-shadow:none;
+  font-size:13.5px;font-weight:700;padding:11px}
+.btn.purple{background:linear-gradient(135deg,#a78bfa,#ff7ac6);color:#1b0b2a;box-shadow:0 8px 22px #a78bfa33}
+.btns{display:grid;gap:10px}
+.btns.two{grid-template-columns:1fr 1fr}
+
+/* ===== steps ===== */
+.steps{display:grid;gap:9px}
+.step{display:flex;align-items:center;gap:11px;background:#0d1626;border:1px solid #1e2b45;
+  border-radius:14px;padding:11px 12px;transition:border-color .2s,background .2s}
+.step.run{border-color:#5b9dff;background:#101e38}
+.step.ok{border-color:#1f6b57}
+.step.warn{border-color:#7a4a2a}
+.step.fail{border-color:#7a2f3f}
+.step .n{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-size:13px;font-weight:800;background:#1b2740;color:#9db1d6}
+.step.ok .n{background:#15443a;color:#6ef0cd}
+.step.warn .n{background:#4a3315;color:#ffc98a}
+.step.fail .n{background:#4a1c28;color:#ff9fb2}
+.step.run .n{background:#1d3a66;color:#a8ccff}
+.step .txt{flex:1;min-width:0}
+.step .t1{font-size:13.5px;font-weight:800;margin-bottom:2px}
+.step .t2{font-size:11.5px;color:#8fa2c4;line-height:1.5;word-break:break-word}
+
+/* ===== player ===== */
+.playerbox{position:relative;border-radius:16px;overflow:hidden;background:#000814;
+  border:1px solid #22304f;aspect-ratio:16/9;display:grid;place-items:center}
+video{width:100%;height:100%;display:block;background:#000814}
+.ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;
+  color:#6d80a5;font-size:12.5px;line-height:1.7;background:
+  repeating-linear-gradient(45deg,#0a1220,#0a1220 12px,#0b1526 12px,#0b1526 24px)}
+.ph svg{width:44px;height:44px;fill:#24375c;margin-bottom:8px}
+
+/* ===== selects ===== */
+select{width:100%;padding:13px 12px;border-radius:14px;border:1px solid #2b3a5c;
+  background:#0b1322;color:#eef4ff;font-size:14.5px;font-family:inherit;font-weight:600;
+  appearance:none;-webkit-appearance:none;outline:none;margin-bottom:10px}
+
+/* ===== log ===== */
+#log{max-height:230px;overflow:auto;background:#080f1c;border:1px solid #1b2740;border-radius:14px;
+  padding:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.75}
+#log .ln{display:flex;gap:8px;word-break:break-word}
+#log .t{color:#4d6084;flex:none}
+#log .ok{color:#6ef0cd}
+#log .err{color:#ff9fb2}
+#log .warn{color:#ffc98a}
+#log .info{color:#a8c4f0}
+
+/* ===== report ===== */
+#report{width:100%;min-height:120px;background:#080f1c;border:1px solid #1b2740;border-radius:14px;
+  color:#cfe0ff;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.7;
+  padding:10px;resize:vertical;direction:rtl}
+
+/* ===== footer ===== */
+footer{text-align:center;color:#6b7d9e;font-size:12px;line-height:1.9;padding:26px 22px 8px}
+footer .brand{color:#8fa2c4;font-weight:800;font-size:12.5px;margin-bottom:4px}
+.toast{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;transform:translateX(-50%) translateY(80px);
+  background:#173a5e;color:#eaf3ff;border:1px solid #2f6fa8;padding:11px 18px;border-radius:999px;
+  font-size:13px;font-weight:700;transition:transform .25s,opacity .25s;opacity:0;z-index:50;pointer-events:none}
+.toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="row1">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></div>
+      <div>
+        <h1>اختبار مشغل IPTV</h1>
+        <p>تجربة واحدة تقول لنا: هل السيرفر والقنوات بيشتغلوا في المتصفح؟</p>
+      </div>
+    </div>
+    <div class="chips">
+      <div class="chip" id="chipDevice">الجهاز: …</div>
+      <div class="chip" id="chipEngine">طريقة التشغيل: …</div>
+    </div>
+  </div>
+
+  <div class="card hl">
+    <h2><span class="dot"></span> بيانات الاشتراك</h2>
+    <p class="sub">اكتب بياناتك هنا بنفسك. الصفحة دي مش بتخزنها ولا بتبعتلها لأي مكان غير سيرفرك.</p>
+
+    <label for="host">رابط السيرفر (Host)</label>
+    <div class="field">
+      <input id="host" class="dir-ltr" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http://server.example.com:8080">
+    </div>
+
+    <label for="user">اسم المستخدم</label>
+    <div class="field">
+      <input id="user" class="dir-ltr" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="username">
+    </div>
+
+    <label for="pass">كلمة المرور</label>
+    <div class="field">
+      <input id="pass" class="dir-ltr" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="password">
+      <button class="eye" id="eye" type="button">إظهار</button>
+    </div>
+
+    <div class="info">
+      <div class="ic">i</div>
+      <div>البيانات دي بتفضل جوه الصفحة على جهازك بس. مش بتتخزن على أي سيرفر ومش بتتبعت لأي حد. أول ما تقفل الصفحة بتتمسح.</div>
+    </div>
+
+    <div class="btns">
+      <button class="btn" id="start">ابدأ الاختبار</button>
+      <button class="btn alt" id="demo">جرّب بث تجريبي (من غير بيانات)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot" style="background:#5b9dff;box-shadow:0 0 10px #5b9dff"></span> خطوات الاختبار</h2>
+    <div class="steps">
+      <div class="step" id="s1"><div class="n">1</div><div class="txt"><div class="t1">الاتصال بالسيرفر</div><div class="t2">هل المتصفح يقدر يكلّم سيرفرك ويرجّع بيانات الاشتراك؟</div></div></div>
+      <div class="step" id="s2"><div class="n">2</div><div class="txt"><div class="t1">قناة مباشرة</div><div class="t2">هل القناة بتفتح وتشتغل فعلا على الجهاز ده؟</div></div></div>
+      <div class="step" id="s3"><div class="n">3</div><div class="txt"><div class="t1">أفلام ومسلسلات</div><div class="t2">معظمها MKV — نشوف بتشتغل ولا لأ قبل ما نبني حاجة.</div></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot" style="background:#ff7ac6;box-shadow:0 0 10px #ff7ac6"></span> المشغل</h2>
+    <div class="playerbox">
+      <video id="player" playsinline controls preload="none"></video>
+      <div class="ph" id="ph">
+        <div>
+          <svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v10a1 1 0 01-1 1h-6l3 3h-2.5l-3-3-3 3H6.5l3-3H4a1 1 0 01-1-1V6a1 1 0 011-1zm1 2v8h14V7H5z"/></svg>
+          <div>الشاشة فاضية لحد ما تبدأ الاختبار</div>
+        </div>
+      </div>
+    </div>
+    <div id="livePick" style="display:none;margin-top:14px">
+      <label for="chan">جرّب قناة تانية</label>
+      <select id="chan"></select>
+      <button class="btn alt" id="playChan">شغّل القناة دي</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot" style="background:#a78bfa;box-shadow:0 0 10px #a78bfa"></span> سجل التفاصيل</h2>
+    <p class="sub">كل خطوة بتتسجل هنا بالتفصيل، وده اللي بيورينا السبب الحقيقي لو حاجة فشلت.</p>
+    <div id="log"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot" style="background:#2ee6c5;box-shadow:0 0 10px #2ee6c5"></span> التقرير</h2>
+    <p class="sub">انسخ التقرير ده وابعته. مفيش فيه اسم مستخدم ولا كلمة مرور ولا رابط سيرفرك.</p>
+    <textarea id="report" readonly placeholder="التقرير بيظهر هنا بعد الاختبار"></textarea>
+    <div class="btns two" style="margin-top:10px">
+      <button class="btn purple" id="copy">انسخ التقرير</button>
+      <button class="btn ghost" id="clear">مسح البيانات</button>
+    </div>
+  </div>
+
+  <footer>
+    <div class="brand">تطبيقات ياسين · نسخة تجريبية 1.0</div>
+    بياناتك بتفضل على جهازك ومش بتتبعت لأي حد.<br>
+    نتيجة التشغيل بتختلف من جهاز لجهاز، فجرّب على كل جهاز عندك.
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+var $ = function(s){ return document.querySelector(s); };
+var video = $('#player');
+var logEl = $('#log');
+var HLS_URL = 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+
+var st = { host:'', user:'', pass:'', live:[], hls:null, lastLive:null, lastLiveUrl:null };
+
+/* ---------- helpers ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+
+function log(msg, type){
+  var d = document.createElement('div');
+  d.className = 'ln ' + (type || 'info');
+  var t = new Date().toLocaleTimeString('en-GB', {hour12:false});
+  d.innerHTML = '<span class="t">' + t + '</span><span>' + esc(msg) + '</span>';
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function toast(msg){
+  var el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  setTimeout(function(){ el.classList.remove('on'); }, 2200);
+}
+
+var stepEls = {1:$('#s1'), 2:$('#s2'), 3:$('#s3')};
+var stepState = {1:'idle', 2:'idle', 3:'idle'};
+function setStep(n, state, text){
+  stepState[n] = state;
+  var el = stepEls[n];
+  el.className = 'step ' + (state === 'idle' ? '' : state);
+  if (text) el.querySelector('.t2').textContent = text;
+}
+
+/* ---------- device detection ---------- */
+var ua = navigator.userAgent;
+var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var isAndroid = /Android/.test(ua);
+var nativeHls = !!(video.canPlayType && video.canPlayType('application/vnd.apple.mpegurl'));
+var hasMSE = !!(window.MediaSource || window.WebKitMediaSource);
+var hasHlsJs = !!(window.Hls && window.Hls.isSupported && window.Hls.isSupported());
+var deviceName = isIOS ? 'آيفون / آيباد' : (isAndroid ? 'أندرويد' : 'كمبيوتر');
+var engineName = hasHlsJs ? 'hls.js' : (nativeHls ? 'HLS مدمج' : 'مش مدعوم');
+
+$('#chipDevice').innerHTML = 'الجهاز: <b>' + deviceName + '</b>';
+$('#chipEngine').innerHTML = 'طريقة التشغيل: <b>' + engineName + '</b>';
+log('الجهاز: ' + deviceName + ' — HLS مدمج: ' + (nativeHls ? 'نعم' : 'لأ') + ' — MSE: ' + (hasMSE ? 'نعم' : 'لأ') + ' — hls.js: ' + (hasHlsJs ? 'جاهز' : 'مش متاح'), 'info');
+
+/* ---------- host normalize ---------- */
+function normHost(h){
+  h = (h || '').trim();
+  if (!h) return '';
+  if (!/^https?:\/\//i.test(h)) h = 'http://' + h;
+  return h.replace(/\/+$/, '');
+}
+
+/* ---------- api ---------- */
+function apiUrl(path){
+  var u = new URL(st.host + path);
+  u.searchParams.set('username', st.user);
+  u.searchParams.set('password', st.pass);
+  return u.toString();
+}
+
+function api(path){
+  var ctl = new AbortController();
+  var timer = setTimeout(function(){ ctl.abort(); }, 20000);
+  return fetch(apiUrl(path), {signal: ctl.signal, cache:'no-store', referrerPolicy:'no-referrer'})
+    .then(function(r){
+      if (!r.ok) throw new Error('السيرفر رد بكود ' + r.status);
+      return r.text();
+    })
+    .then(function(txt){
+      var j;
+      try { j = JSON.parse(txt); }
+      catch(e){ throw new Error('الرد مش JSON (غالبًا صفحة ويب بدل بيانات): ' + txt.slice(0, 70).replace(/\s+/g,' ')); }
+      return j;
+    })
+    .catch(function(e){
+      if (e.name === 'AbortError') throw new Error('السيرفر ما ردّش خلال 20 ثانية');
+      throw e;
+    })
+    .then(function(j){ clearTimeout(timer); return j; }, function(e){ clearTimeout(timer); throw e; });
+}
+
+function probeReachable(){
+  return fetch(st.host + '/player_api.php', {mode:'no-cors', cache:'no-store'})
+    .then(function(){ return true; })
+    .catch(function(){ return false; });
+}
+
+/* ---------- playback ---------- */
+function stopPlayback(){
+  if (st.hls) { try { st.hls.destroy(); } catch(e){} st.hls = null; }
+  try { video.pause(); } catch(e){}
+  video.removeAttribute('src');
+  try { video.load(); } catch(e){}
+}
+
+function playUrl(url, kind){
+  return new Promise(function(resolve){
+    stopPlayback();
+    var done = false, timer;
+    function finish(ok, detail){
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      video.onplaying = video.onerror = null;
+      if (ok) $('#ph').style.display = 'none';
+      resolve({ok: ok, detail: detail});
+    }
+    $('#ph').style.display = 'grid';
+    video.onplaying = function(){ finish(true, 'بدأ التشغيل فعلا'); };
+    video.onerror = function(){
+      var e = video.error;
+      var codes = {1:'التشغيل اتوقف', 2:'خطأ شبكة', 3:'المتصفح مش قادر يفك الترميز', 4:'الصيغة مش مدعومة في المتصفح ده'};
+      finish(false, e ? (codes[e.code] || ('كود ' + e.code)) : 'خطأ غير معروف');
+    };
+    timer = setTimeout(function(){ finish(false, 'مفيش تشغيل خلال 25 ثانية'); }, 25000);
+
+    var useHlsJs = (kind === 'hls') && hasHlsJs;
+    if (useHlsJs) {
+      var h = new Hls({enableWorker:true, lowLatencyMode:false, maxBufferLength:20});
+      st.hls = h;
+      h.on(Hls.Events.ERROR, function(ev, data){
+        if (!data.fatal) return;
+        var types = {network:'السيرفر رفض أو الشبكة قطعت', media:'المتصفح مش قادر يفك الترميز', keySystem:'مشكلة تشفير', other:'خطأ تاني'};
+        finish(false, (types[data.type] || data.type) + ' — ' + (data.details || ''));
+      });
+      h.on(Hls.Events.MANIFEST_PARSED, function(){ log('تم قراءة قائمة البث', 'ok'); });
+      h.loadSource(url);
+      h.attachMedia(video);
+      var p = video.play();
+      if (p && p.catch) p.catch(function(){});
+    } else {
+      video.src = url;
+      var p2 = video.play();
+      if (p2 && p2.catch) p2.catch(function(){});
+    }
+  });
+}
+
+/* ---------- report ---------- */
+var rep = [];
+function repLine(s){ rep.push(s); }
+function renderReport(){
+  $('#report').value = rep.join('\n');
+}
+
+function maskHostInfo(){
+  try {
+    var u = new URL(st.host);
+    var port = u.port ? (': ' + u.port) : ' (المنفذ الافتراضي)';
+    return 'نوع الرابط: ' + u.protocol.replace(':','') + ' — المنفذ' + port;
+  } catch(e){ return 'نوع الرابط: غير معروف'; }
+}
+
+/* ---------- step 1 ---------- */
+function testConnection(){
+  setStep(1, 'run', 'بيكلّم السيرفر…');
+  log('الخطوة 1: اتصال بـ ' + st.host.replace(/\/\/.*@/,'//'), 'info');
+
+  if (location.protocol === 'https:' && st.host.indexOf('http://') === 0) {
+    var m = 'الصفحة دي شغالة على https وسيرفرك على http، والمتصفح بيمنع الخلط ده.';
+    log(m, 'err');
+    setStep(1, 'fail', m);
+    repLine('1) الاتصال بالسيرفر: ❌ ' + m);
+    return Promise.resolve(false);
+  }
+
+  return api('/player_api.php')
+    .then(function(j){
+      var ui = j && j.user_info;
+      if (!ui) {
+        var m2 = 'السيرفر رد بس من غير بيانات اشتراك.';
+        log(m2, 'err');
+        setStep(1, 'fail', m2);
+        repLine('1) الاتصال بالسيرفر: ❌ ' + m2);
+        return false;
+      }
+      if (String(ui.auth) !== '1') {
+        var m3 = 'السيرفر رفض البيانات (اسم المستخدم أو كلمة المرور غلط، أو الحساب موقوف).';
+        log(m3, 'err');
+        setStep(1, 'fail', m3);
+        repLine('1) الاتصال بالسيرفر: ❌ ' + m3);
+        return false;
+      }
+      var exp = ui.exp_date ? new Date(Number(ui.exp_date) * 1000).toLocaleDateString('ar-EG') : 'غير معروف';
+      var info = 'تم الاتصال ✓ — الحساب: ' + (ui.status || 'Active') + ' — ينتهي: ' + exp +
+                 ' — أجهزة مسموحة: ' + (ui.max_connections || '؟') + ' — مستخدمة الآن: ' + (ui.active_cons || '0');
+      log(info, 'ok');
+      if (j.server_info) log('السيرفر: ' + (j.server_info.url || '') + ' — المنطقة: ' + (j.server_info.timezone || '؟'), 'info');
+      setStep(1, 'ok', info);
+      repLine('1) الاتصال بالسيرفر: ✅ ' + info + ' | ' + maskHostInfo());
+      return true;
+    })
+    .catch(function(e){
+      return probeReachable().then(function(reach){
+        var m;
+        if (reach) {
+          m = 'السيرفر موجود لكنه مش بيسمح للمتصفح يقرأ الرد (CORS). ده أهم سؤال في الاختبار.';
+        } else {
+          m = 'مش قادر أوصل للسيرفر خالص من الجهاز ده: ' + e.message;
+        }
+        log(m, 'err');
+        if (reach) log('المتصفح وصل للسيرفر فعلا لكن منع قراءة البيانات.', 'warn');
+        setStep(1, 'fail', m);
+        repLine('1) الاتصال بالسيرفر: ❌ ' + m + ' | ' + maskHostInfo());
+        return false;
+      });
+    });
+}
+
+/* ---------- step 2 ---------- */
+function buildLiveUrl(id, ext){
+  return st.host + '/live/' + encodeURIComponent(st.user) + '/' + encodeURIComponent(st.pass) + '/' + id + '.' + ext;
+}
+
+function testLive(){
+  setStep(2, 'run', 'بيجيب قائمة القنوات…');
+  log('الخطوة 2: قراءة قنوات البث المباشر', 'info');
+  var cats = null;
+
+  return api('/player_api.php?action=get_live_categories')
+    .then(function(c){ cats = c; return api('/player_api.php?action=get_live_streams'); })
+    .then(function(streams){
+      if (!Array.isArray(streams)) throw new Error('مفيش قائمة قنوات في رد السيرفر');
+      st.live = streams;
+      var catCount = Array.isArray(cats) ? cats.length : 0;
+      log('عدد القنوات: ' + streams.length + ' — الأقسام: ' + catCount, 'ok');
+
+      var sel = $('#chan');
+      sel.innerHTML = '';
+      streams.slice(0, 400).forEach(function(ch){
+        var o = document.createElement('option');
+        o.value = ch.stream_id;
+        o.textContent = (ch.name || ('قناة ' + ch.stream_id)) + (ch.num ? (' — ' + ch.num) : '');
+        sel.appendChild(o);
+      });
+      $('#livePick').style.display = 'block';
+
+      var first = streams[0];
+      if (!first) throw new Error('قائمة القنوات فاضية');
+      st.lastLive = first;
+      st.lastLiveUrl = buildLiveUrl(first.stream_id, 'm3u8');
+      log('بنجرب أول قناة: ' + (first.name || first.stream_id), 'info');
+
+      return playUrl(st.lastLiveUrl, 'hls').then(function(r){
+        if (r.ok) {
+          var m = 'القناة شغالة ✓ (' + (first.name || '') + ') — إجمالي القنوات: ' + streams.length;
+          log(m, 'ok');
+          setStep(2, 'ok', m);
+          repLine('2) القنوات المباشرة: ✅ شغالة — ' + streams.length + ' قناة، ' + catCount + ' قسم — المشغل: ' + engineName);
+          return true;
+        }
+        log('صيغة m3u8 فشلت: ' + r.detail + ' — بنجرب صيغة ts', 'warn');
+        var tsUrl = buildLiveUrl(first.stream_id, 'ts');
+        st.lastLiveUrl = tsUrl;
+        return playUrl(tsUrl, 'file').then(function(r2){
+          if (r2.ok) {
+            var m2 = 'القناة شغالة بصيغة ts ✓ — إجمالي القنوات: ' + streams.length;
+            log(m2, 'ok');
+            setStep(2, 'ok', m2);
+            repLine('2) القنوات المباشرة: ✅ شغالة بصيغة ts — ' + streams.length + ' قناة — المشغل: ' + engineName);
+            return true;
+          }
+          var m3 = 'القنوات ما فتحتش: ' + r.detail + ' / ' + r2.detail;
+          log(m3, 'err');
+          setStep(2, 'fail', m3);
+          repLine('2) القنوات المباشرة: ❌ ' + m3 + ' — عدد القنوات: ' + streams.length);
+          return false;
+        });
+      });
+    })
+    .catch(function(e){
+      var m = 'مش قادر أجيب قنوات: ' + e.message;
+      log(m, 'err');
+      setStep(2, 'fail', m);
+      repLine('2) القنوات المباشرة: ❌ ' + m);
+      return false;
+    });
+}
+
+/* ---------- step 3 ---------- */
+function testVod(){
+  setStep(3, 'run', 'بيقرا الأفلام والمسلسلات…');
+  log('الخطوة 3: الأفلام والمسلسلات', 'info');
+  var vod = [], series = [];
+
+  return api('/player_api.php?action=get_vod_streams')
+    .then(function(v){ if (Array.isArray(v)) vod = v; })
+    .catch(function(e){ log('جلب الأفلام فشل: ' + e.message, 'warn'); })
+    .then(function(){ return api('/player_api.php?action=get_series').catch(function(){ return []; }); })
+    .then(function(s){
+      if (Array.isArray(s)) series = s;
+      var exts = {};
+      vod.forEach(function(m){ var e = (m.container_extension || '؟').toLowerCase(); exts[e] = (exts[e] || 0) + 1; });
+      var extTxt = Object.keys(exts).map(function(k){ return k + ': ' + exts[k]; }).join(' — ') || 'مفيش';
+      log('أفلام: ' + vod.length + ' — مسلسلات: ' + series.length, 'ok');
+      log('صيغ الأفلام: ' + extTxt, 'info');
+
+      if (!vod.length) {
+        var m = 'مفيش أفلام على السيرفر ده (قنوات بس).';
+        log(m, 'warn');
+        setStep(3, 'warn', m);
+        repLine('3) الأفلام والمسلسلات: ⚠️ ' + m + ' — مسلسلات: ' + series.length);
+        return false;
+      }
+
+      var mp4 = vod.filter(function(m){ return (m.container_extension || '').toLowerCase() === 'mp4'; })[0];
+      var pick = mp4 || vod[0];
+      var ext = (pick.container_extension || 'mp4').toLowerCase();
+      var url = st.host + '/movie/' + encodeURIComponent(st.user) + '/' + encodeURIComponent(st.pass) + '/' + pick.stream_id + '.' + ext;
+      log('بنجرب فيلم بصيغة ' + ext + ': ' + (pick.name || pick.stream_id), 'info');
+
+      var kind = (ext === 'm3u8') ? 'hls' : 'file';
+      return playUrl(url, kind).then(function(r){
+        if (r.ok) {
+          var m2 = 'الفيديو شغال ✓ (صيغة ' + ext + ')';
+          log(m2, 'ok');
+          setStep(3, 'ok', m2);
+          repLine('3) الأفلام: ✅ صيغة ' + ext + ' بتشتغل — الصيغ على السيرفر: ' + extTxt + ' — مسلسلات: ' + series.length);
+          return true;
+        }
+        var m3 = 'الفيديو مش شغال (صيغة ' + ext + '): ' + r.detail;
+        log(m3, 'err');
+        log('ده متوقع لو الصيغة MKV: المتصفحات مش بتشغل MKV.', 'warn');
+        setStep(3, 'fail', m3);
+        repLine('3) الأفلام: ❌ صيغة ' + ext + ' مش شغالة (' + r.detail + ') — الصيغ على السيرفر: ' + extTxt + ' — مسلسلات: ' + series.length);
+        return false;
+      });
+    })
+    .catch(function(e){
+      var m = 'خطأ: ' + e.message;
+      log(m, 'err');
+      setStep(3, 'warn', m);
+      repLine('3) الأفلام والمسلسلات: ⚠️ ' + m);
+      return false;
+    });
+}
+
+/* ---------- verdict ---------- */
+function verdict(){
+  if (stepState[1] !== 'ok') {
+    return 'الحكم: السيرفر مش مقروء من المتصفح. التطبيق الويب بالشكل ده مش هينفع، ومحتاجين تطبيق Native.';
+  }
+  if (stepState[2] === 'ok') {
+    if (stepState[3] === 'ok') return 'الحكم: كل حاجة شغالة في المتصفح — التطبيق الويب ينفع على الجهاز ده.';
+    return 'الحكم: القنوات المباشرة شغالة في المتصفح، والأفلام فيها قيود (شوف الصيغ فوق). التطبيق الويب ينفع للقنوات.';
+  }
+  if (stepState[2] === 'fail') {
+    return 'الحكم: الاتصال بالسيرفر شغال لكن القنوات مش بتفتح — التفاصيل فوق بتقول السبب.';
+  }
+  return 'الحكم: الاختبار لسه ما كمّلش.';
+}
+
+/* ---------- run all ---------- */
+function readForm(){
+  st.host = normHost($('#host').value);
+  st.user = $('#user').value.trim();
+  st.pass = $('#pass').value;
+  if (!st.host || !st.user || !st.pass) {
+    toast('اكتب رابط السيرفر واسم المستخدم وكلمة المرور');
+    log('ناقص بيانات: لازم التلاتة مع بعض', 'err');
+    return false;
+  }
+  return true;
+}
+
+var running = false;
+function runAll(){
+  if (running) return;
+  if (!readForm()) return;
+  running = true;
+  $('#start').disabled = true;
+  rep.length = 0;
+  repLine('تقرير اختبار مشغل IPTV — ' + new Date().toLocaleString('ar-EG'));
+  repLine('الجهاز: ' + deviceName + ' — المشغل: ' + engineName);
+  repLine('');
+
+  testConnection()
+    .then(function(ok){
+      if (!ok) return null;
+      return testLive();
+    })
+    .then(function(liveOk){
+      if (liveOk === null) {
+        repLine('2) القنوات المباشرة: ⏭️ ما اتجربتش (الاتصال فشل)');
+        repLine('3) الأفلام والمسلسلات: ⏭️ ما اتجربتش');
+        return null;
+      }
+      return testVod();
+    })
+    .then(function(){
+      repLine('');
+      repLine(verdict());
+      renderReport();
+      log('خلص الاختبار — التقرير جاهز تحت', 'ok');
+    })
+    .catch(function(e){
+      log('خطأ غير متوقع: ' + e.message, 'err');
+      repLine('خطأ غير متوقع: ' + e.message);
+      renderReport();
+    })
+    .then(function(){
+      running = false;
+      $('#start').disabled = false;
+    });
+}
+
+/* ---------- demo ---------- */
+function runDemo(){
+  log('بث تجريبي عام (مش من سيرفرك) — ده بيختبر المشغل نفسه بس', 'info');
+  $('#ph').style.display = 'grid';
+  playUrl(HLS_URL, 'hls').then(function(r){
+    if (r.ok) {
+      log('البث التجريبي شغال ✓ — يعني المشغل على الجهاز ده سليم', 'ok');
+      toast('المشغل شغال على الجهاز ده ✓');
+    } else {
+      log('البث التجريبي فشل: ' + r.detail, 'err');
+      toast('المشغل نفسه مش شغال هنا');
+    }
+  });
+}
+
+/* ---------- wiring ---------- */
+$('#start').addEventListener('click', runAll);
+$('#demo').addEventListener('click', runDemo);
+
+$('#playChan').addEventListener('click', function(){
+  var id = $('#chan').value;
+  if (!id) return;
+  var url = buildLiveUrl(id, 'm3u8');
+  log('بنجرب قناة تانية: ' + id, 'info');
+  playUrl(url, 'hls').then(function(r){
+    if (r.ok) { log('القناة شغالة ✓', 'ok'); return; }
+    log('فشلت: ' + r.detail + ' — بنجرب ts', 'warn');
+    return playUrl(buildLiveUrl(id, 'ts'), 'file').then(function(r2){
+      log(r2.ok ? 'شغالة بصيغة ts ✓' : ('فشلت كمان: ' + r2.detail), r2.ok ? 'ok' : 'err');
+    });
+  });
+});
+
+$('#eye').addEventListener('click', function(){
+  var p = $('#pass');
+  var show = p.type === 'password';
+  p.type = show ? 'text' : 'password';
+  this.textContent = show ? 'إخفاء' : 'إظهار';
+});
+
+$('#copy').addEventListener('click', function(){
+  var txt = $('#report').value;
+  if (!txt) { toast('مفيش تقرير لسه'); return; }
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast('اتنسخ ✓'); } catch(e){ toast('حدد النص وانسخه يدوي'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function(){ toast('اتنسخ ✓'); }, fallback);
+  } else fallback();
+});
+
+$('#clear').addEventListener('click', function(){
+  $('#host').value = ''; $('#user').value = ''; $('#pass').value = '';
+  stopPlayback();
+  $('#ph').style.display = 'grid';
+  $('#livePick').style.display = 'none';
+  logEl.innerHTML = '';
+  rep.length = 0;
+  renderReport();
+  setStep(1,'idle','هل المتصفح يقدر يكلّم سيرفرك ويرجّع بيانات الاشتراك؟');
+  setStep(2,'idle','هل القناة بتفتح وتشتغل فعلا على الجهاز ده؟');
+  setStep(3,'idle','معظمها MKV — نشوف بتشتغل ولا لأ قبل ما نبني حاجة.');
+  toast('اتمسحت');
+});
+
+/* keep credentials out of autofill/history */
+$('#host').addEventListener('input', function(){ this.value = this.value.replace(/\s/g,''); });
+
+window.__iptv = { state: st, playUrl: playUrl, runDemo: runDemo };
+})();
+</script>
+</body>
+</html>
