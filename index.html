@@ -196,7 +196,7 @@ footer .brand{color:#8fa2c4;font-weight:800;font-size:12.5px;margin-bottom:4px}
     <div class="steps">
       <div class="step" id="s1"><div class="n">1</div><div class="txt"><div class="t1">الاتصال بالسيرفر</div><div class="t2">هل المتصفح يقدر يكلّم سيرفرك ويرجّع بيانات الاشتراك؟</div></div></div>
       <div class="step" id="s2"><div class="n">2</div><div class="txt"><div class="t1">قناة مباشرة</div><div class="t2">هل القناة بتفتح وتشتغل فعلا على الجهاز ده؟</div></div></div>
-      <div class="step" id="s3"><div class="n">3</div><div class="txt"><div class="t1">أفلام ومسلسلات</div><div class="t2">معظمها MKV — نشوف بتشتغل ولا لأ قبل ما نبني حاجة.</div></div></div>
+      <div class="step" id="s3"><div class="n">3</div><div class="txt"><div class="t1">أفلام ومسلسلات</div><div class="t2">معظمها m3u8 — بنشوف ليه مش بتشتغل، بالتفصيل.</div></div></div>
     </div>
   </div>
 
@@ -216,6 +216,12 @@ footer .brand{color:#8fa2c4;font-weight:800;font-size:12.5px;margin-bottom:4px}
       <select id="chan"></select>
       <button class="btn alt" id="playChan">شغّل القناة دي</button>
     </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot" style="background:#5b9dff;box-shadow:0 0 10px #5b9dff"></span> تشخيص الأفلام والمسلسلات</h2>
+    <p class="sub">بيقرا قائمة تشغيل الفيلم بنفسه، ويقول كود الرد، والترميز، وأول جزء فين — عشان نعرف السبب الحقيقي بدل التخمين.</p>
+    <button class="btn alt" id="deepBtn">شخّص الأفلام والمسلسلات</button>
   </div>
 
   <div class="card">
@@ -394,6 +400,239 @@ function playUrl(url, kind){
   });
 }
 
+/* ---------- deep diagnostics ---------- */
+function hostOf(u){ try { return new URL(u).host; } catch(e){ return ''; } }
+function resolveUrl(u, base){ try { return new URL(u, base).toString(); } catch(e){ return u; } }
+
+function probeUrlSafe(url){
+  return fetch(url, {mode:'no-cors', cache:'no-store'})
+    .then(function(){ return true; }, function(){ return false; });
+}
+
+function fetchTextSafe(url){
+  var ctl = new AbortController();
+  var timer = setTimeout(function(){ ctl.abort(); }, 20000);
+  return fetch(url, {signal: ctl.signal, cache:'no-store', referrerPolicy:'no-referrer'})
+    .then(function(r){
+      clearTimeout(timer);
+      if (!r.ok) return {ok:false, status:r.status, cors:false, text:''};
+      return r.text().then(function(t){ return {ok:true, status:r.status, cors:false, text:t}; });
+    })
+    .catch(function(){
+      clearTimeout(timer);
+      return probeUrlSafe(url).then(function(reach){
+        return {ok:false, status:null, cors:reach, text:''};
+      });
+    });
+}
+
+function fetchSegmentSafe(url){
+  var ctl = new AbortController();
+  var timer = setTimeout(function(){ ctl.abort(); }, 20000);
+  return fetch(url, {signal: ctl.signal, cache:'no-store'})
+    .then(function(r){
+      clearTimeout(timer);
+      var st2 = r.status;
+      try {
+        if (r.body && r.body.getReader) {
+          var rd = r.body.getReader();
+          rd.read().then(function(){ try { rd.cancel(); } catch(e){} }, function(){});
+        }
+      } catch(e){}
+      return {ok:true, status:st2, cors:false};
+    })
+    .catch(function(){
+      clearTimeout(timer);
+      return probeUrlSafe(url).then(function(reach){ return {ok:false, status:null, cors:reach}; });
+    });
+}
+
+function parsePlaylist(text, baseUrl){
+  var out = {isMaster:false, codecs:'', variantUrl:'', segs:[], key:false};
+  var lines = String(text).split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++){
+    var ln = lines[i].trim();
+    if (!ln) continue;
+    if (ln.indexOf('#EXT-X-STREAM-INF') === 0){
+      out.isMaster = true;
+      var m = /CODECS="([^"]+)"/i.exec(ln);
+      if (m && !out.codecs) out.codecs = m[1];
+      for (var j = i + 1; j < lines.length; j++){
+        var nx = lines[j].trim();
+        if (!nx || nx.charAt(0) === '#') continue;
+        out.variantUrl = resolveUrl(nx, baseUrl);
+        break;
+      }
+    } else if (ln.indexOf('#EXT-X-KEY') === 0 && /METHOD=(?!NONE)/i.test(ln)) {
+      out.key = true;
+    } else if (ln.charAt(0) !== '#') {
+      out.segs.push(resolveUrl(ln, baseUrl));
+    }
+  }
+  return out;
+}
+
+function codecLine(codecs){
+  if (!codecs) return 'مفيش ترميز معلن في القائمة.';
+  var c = codecs.toLowerCase(), tags = [];
+  if (/hvc1|hev1/.test(c)) tags.push('HEVC (H.265)');
+  if (/avc1|avc3/.test(c)) tags.push('H.264');
+  if (/mp4a\.40\.5/.test(c)) tags.push('صوت HE-AAC');
+  else if (/mp4a\.40\.2/.test(c)) tags.push('صوت AAC');
+  if (/ec-3|ac-3/.test(c)) tags.push('صوت Dolby');
+  if (/vp09/.test(c)) tags.push('VP9');
+  if (/av01/.test(c)) tags.push('AV1');
+  var note = '';
+  if (/hvc1|hev1/.test(c)) note = ' — ده HEVC، ومشغل hls.js في سفاري مش بيفكّه.';
+  else if (/ec-3|ac-3/.test(c)) note = ' — صوت Dolby مش مضمون في المتصفح.';
+  return codecs + ' — ' + (tags.length ? tags.join(' + ') : 'ترميز غير معروف') + note;
+}
+
+function resolveMedia(url, depth){
+  depth = depth || 0;
+  return fetchTextSafe(url).then(function(r){
+    if (!r.ok) return {fail:true, r:r};
+    var p = parsePlaylist(r.text, url);
+    if (p.isMaster && p.variantUrl && depth < 2){
+      return resolveMedia(p.variantUrl, depth + 1).then(function(inner){
+        if (!inner.fail && !inner.codecs) inner.codecs = p.codecs;
+        return inner;
+      });
+    }
+    return {fail:false, status:r.status, codecs:p.codecs, segs:p.segs, mediaUrl:url, key:p.key};
+  });
+}
+
+function diagnose(label, url){
+  function push(s, type){ repLine(s); log(s, type || 'info'); }
+  return resolveMedia(url).then(function(m){
+    if (m.fail){
+      var r = m.r;
+      if (r.cors) push(label + ': المتصفح وصل للسيرفر لكن مش قادر يقرا قائمة التشغيلة (CORS) — ده اللي بيمنع التشغيل.', 'err');
+      else if (r.status) push(label + ': قائمة التشغيلة رجّعت كود ' + r.status + ' — يعني السيرفر رافض الرابط ده.', 'err');
+      else push(label + ': مفيش أي رد من السيرفر على قائمة التشغيلة.', 'err');
+      return;
+    }
+    push(label + ': قائمة التشغيلة رجّعت كود ' + m.status + ' والمتصفح قراها.', 'ok');
+    push(label + ': الترميز المعلن: ' + codecLine(m.codecs), 'info');
+    if (m.key) push(label + ': القائمة مشفّرة (AES)، وده محتاج مفتاح من نفس السيرفر.', 'warn');
+    if (!m.segs.length){
+      push(label + ': القائمة مفيهاش أجزاء فيديو — شكلها مش قائمة تشغيل صحيحة.', 'err');
+      return;
+    }
+    var seg = m.segs[0];
+    return fetchSegmentSafe(seg).then(function(s){
+      var where = (hostOf(seg) === hostOf(m.mediaUrl)) ? 'وعلى نفس السيرفر' : 'وعلى سيرفر تاني مختلف عن سيرفر القائمة';
+      if (s.ok) push(label + ': أول جزء رجّع كود ' + s.status + '، ' + where + '.', 'ok');
+      else if (s.cors) push(label + ': أول جزء منع المتصفح يقراه (CORS)، ' + where + '.', 'err');
+      else push(label + ': أول جزء مفيش منه رد خالص، ' + where + '.', 'err');
+    });
+  });
+}
+
+function tryNative(url){
+  if (!nativeHls) return Promise.resolve({skipped:true});
+  return new Promise(function(resolve){
+    stopPlayback();
+    video.muted = true;
+    var done = false, timer;
+    function fin(ok){
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      video.onplaying = video.onerror = null;
+      resolve({ok: ok});
+    }
+    video.onplaying = function(){ fin(true); };
+    video.onerror = function(){ fin(false); };
+    timer = setTimeout(function(){ fin(false); }, 20000);
+    video.src = url;
+    var p = video.play();
+    if (p && p.catch) p.catch(function(){});
+  });
+}
+
+function pickMovie(){
+  if (!st.vod || !st.vod.length) return null;
+  var hls = st.vod.filter(function(m){ return (m.container_extension || '').toLowerCase() === 'm3u8'; })[0];
+  return hls || st.vod[0];
+}
+
+function movieUrl(m){
+  var ext = (m.container_extension || 'mp4').toLowerCase();
+  return st.host + '/movie/' + encodeURIComponent(st.user) + '/' + encodeURIComponent(st.pass) + '/' + m.stream_id + '.' + ext;
+}
+
+function loadVodLists(){
+  if (st.vod && st.vod.length) return Promise.resolve();
+  return api('/player_api.php?action=get_vod_streams')
+    .then(function(v){ st.vod = Array.isArray(v) ? v : []; })
+    .catch(function(){ st.vod = st.vod || []; });
+}
+
+function diagnoseSeries(){
+  return api('/player_api.php?action=get_series')
+    .then(function(s){
+      st.series = Array.isArray(s) ? s : [];
+      if (!st.series.length){ repLine('المسلسل: مفيش مسلسلات على السيرفر.'); return; }
+      var se = st.series[0];
+      return api('/player_api.php?action=get_series_info&series_id=' + encodeURIComponent(se.series_id))
+        .then(function(info){
+          var eps = [];
+          var seasons = (info && info.episodes) || {};
+          Object.keys(seasons).forEach(function(k){ (seasons[k] || []).forEach(function(e){ eps.push(e); }); });
+          if (!eps.length){ repLine('المسلسل: مفيش حلقات في أول مسلسل.'); return; }
+          var ep = eps[0];
+          var ext = (ep.container_extension || 'm3u8').toLowerCase();
+          var url = st.host + '/series/' + encodeURIComponent(st.user) + '/' + encodeURIComponent(st.pass) + '/' + ep.id + '.' + ext;
+          log('تشخيص المسلسل: ' + (se.name || se.series_id) + ' — حلقة ' + (ep.episode_num || ep.id), 'info');
+          return diagnose('المسلسل', url).then(function(){
+            return tryNative(url).then(function(n){
+              if (n.skipped) return;
+              if (n.ok) repLine('المسلسل: المشغل المدمج شغّل الحلقة ✓.');
+              else repLine('المسلسل: المشغل المدمج كمان مش شغّلها.');
+            });
+          });
+        });
+    })
+    .catch(function(e){ repLine('المسلسل: تعذر التشخيص — ' + e.message); });
+}
+
+function deepVod(){
+  if (st.deepRunning) return Promise.resolve();
+  st.deepRunning = true;
+  repLine('');
+  repLine('— تشخيص الأفلام والمسلسلات —');
+  return loadVodLists()
+    .then(function(){
+      var movie = pickMovie();
+      if (!movie){
+        repLine('الفيلم: مفيش أفلام على السيرفر.');
+        return;
+      }
+      var mUrl = movieUrl(movie);
+      log('تشخيص الفيلم: ' + (movie.name || movie.stream_id), 'info');
+      return diagnose('الفيلم', mUrl).then(function(){
+        return tryNative(mUrl).then(function(n){
+          if (n.skipped){
+            log('المشغل المدمج مش متاح على الجهاز ده، فتجربة سفاري بتتم على الآيفون.', 'info');
+            return;
+          }
+          if (n.ok){
+            repLine('الفيلم: المشغل المدمج شغّله ✓ — يعني المشكلة في hls.js (CORS) مش في الفيديو.');
+            log('الفيلم اشتغل بالمشغل المدمج ✓', 'ok');
+          } else {
+            repLine('الفيلم: المشغل المدمج كمان مش شغّله.');
+            log('الفيلم مش شغال بالمشغل المدمج', 'err');
+          }
+        });
+      });
+    })
+    .then(function(){ return diagnoseSeries(); })
+    .then(function(){ st.deepRunning = false; renderReport(); })
+    .catch(function(e){ st.deepRunning = false; log('التشخيص وقف: ' + e.message, 'err'); renderReport(); });
+}
+
 /* ---------- report ---------- */
 var rep = [];
 function repLine(s){ rep.push(s); }
@@ -555,6 +794,7 @@ function testVod(){
     .then(function(){ return api('/player_api.php?action=get_series').catch(function(){ return []; }); })
     .then(function(s){
       if (Array.isArray(s)) series = s;
+      st.vod = vod; st.series = series;
       var exts = {};
       vod.forEach(function(m){ var e = (m.container_extension || '؟').toLowerCase(); exts[e] = (exts[e] || 0) + 1; });
       var extTxt = Object.keys(exts).map(function(k){ return k + ': ' + exts[k]; }).join(' — ') || 'مفيش';
@@ -586,7 +826,7 @@ function testVod(){
         }
         var m3 = 'الفيديو مش شغال (صيغة ' + ext + '): ' + r.detail;
         log(m3, 'err');
-        log('ده متوقع لو الصيغة MKV: المتصفحات مش بتشغل MKV.', 'warn');
+        log('لو الصيغة m3u8 يبقى السبب شبكة أو CORS، والتشخيص تحت هيقول بالظبط.', 'warn');
         setStep(3, 'fail', m3);
         repLine('3) الأفلام: ❌ صيغة ' + ext + ' مش شغالة (' + r.detail + ') — الصيغ على السيرفر: ' + extTxt + ' — مسلسلات: ' + series.length);
         return false;
@@ -651,7 +891,7 @@ function runAll(){
         repLine('3) الأفلام والمسلسلات: ⏭️ ما اتجربتش');
         return null;
       }
-      return testVod();
+      return testVod().then(function(r){ return deepVod().then(function(){ return r; }); });
     })
     .then(function(){
       repLine('');
@@ -704,6 +944,14 @@ $('#playChan').addEventListener('click', function(){
   });
 });
 
+$('#deepBtn').addEventListener('click', function(){
+  if (!readForm()) return;
+  rep.length = 0;
+  repLine('تقرير تشخيص الأفلام والمسلسلات — ' + new Date().toLocaleString('ar-EG'));
+  repLine('الجهاز: ' + deviceName + ' — المشغل: ' + engineName);
+  deepVod();
+});
+
 $('#eye').addEventListener('click', function(){
   var p = $('#pass');
   var show = p.type === 'password';
@@ -737,14 +985,14 @@ $('#clear').addEventListener('click', function(){
   renderReport();
   setStep(1,'idle','هل المتصفح يقدر يكلّم سيرفرك ويرجّع بيانات الاشتراك؟');
   setStep(2,'idle','هل القناة بتفتح وتشتغل فعلا على الجهاز ده؟');
-  setStep(3,'idle','معظمها MKV — نشوف بتشتغل ولا لأ قبل ما نبني حاجة.');
+  setStep(3,'idle','معظمها m3u8 — بنشوف ليه مش بتشتغل، بالتفصيل.');
   toast('اتمسحت');
 });
 
 /* keep credentials out of autofill/history */
 $('#host').addEventListener('input', function(){ this.value = this.value.replace(/\s/g,''); });
 
-window.__iptv = { state: st, playUrl: playUrl, runDemo: runDemo };
+window.__iptv = { state: st, playUrl: playUrl, runDemo: runDemo, diagnose: diagnose, deepVod: deepVod, resolveMedia: resolveMedia };
 })();
 </script>
 </body>
