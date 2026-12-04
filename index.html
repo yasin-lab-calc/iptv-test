@@ -61,6 +61,7 @@ input:focus{border-color:#5b9dff;box-shadow:0 0 0 3px #5b9dff33}
 input::placeholder{color:#5d6f92}
 .eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);background:#1b2740;border:0;
   color:#a9bde0;font-size:12px;font-weight:700;padding:8px 10px;border-radius:10px;font-family:inherit}
+#pass{padding-left:76px}
 .dir-ltr{direction:ltr;text-align:left}
 
 /* ===== info box ===== */
@@ -413,12 +414,11 @@ function testConnection(){
   setStep(1, 'run', 'بيكلّم السيرفر…');
   log('الخطوة 1: اتصال بـ ' + st.host.replace(/\/\/.*@/,'//'), 'info');
 
+  var mixedTried = false;
   if (location.protocol === 'https:' && st.host.indexOf('http://') === 0) {
-    var m = 'الصفحة دي شغالة على https وسيرفرك على http، والمتصفح بيمنع الخلط ده.';
-    log(m, 'err');
-    setStep(1, 'fail', m);
-    repLine('1) الاتصال بالسيرفر: ❌ ' + m);
-    return Promise.resolve(false);
+    mixedTried = true;
+    st.host = 'https://' + st.host.slice(7);
+    log('الصفحة شغالة https وسيرفرك http، والمتصفح بيمنع الخلط ده. بنجرب نفس العنوان بـ https…', 'warn');
   }
 
   return api('/player_api.php')
@@ -459,6 +459,8 @@ function testConnection(){
         var m;
         if (reach) {
           m = 'السيرفر موجود لكنه مش بيسمح للمتصفح يقرأ الرد (CORS). ده أهم سؤال في الاختبار.';
+        } else if (mixedTried) {
+          m = 'سيرفرك على http والصفحة على https، والمتصفح بيمنع الخلط ده، وhttps على نفس العنوان مش شغال. التطبيق الويب مش هينفع كده.';
         } else {
           m = 'مش قادر أوصل للسيرفر خالص من الجهاز ده (الرابط غلط، أو السيرفر واقف، أو النت).';
         }
@@ -671,7 +673,6 @@ function runAll(){
 /* ---------- demo ---------- */
 function runDemo(){
   log('بث تجريبي عام (مش من سيرفرك) — ده بيختبر المشغل نفسه بس', 'info');
-  log('الصوت مقفول تلقائيًا؛ افتحه من علامة الصوت في المشغل.', 'info');
   $('#ph').style.display = 'grid';
   playUrl(HLS_URL, 'hls').then(function(r){
     if (r.ok) {
