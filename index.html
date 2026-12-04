@@ -564,10 +564,10 @@ function movieUrl(m){
 }
 
 function loadVodLists(){
-  if (st.vod && st.vod.length) return Promise.resolve();
+  if (st.vod && st.vod.length) return Promise.resolve(null);
   return api('/player_api.php?action=get_vod_streams')
-    .then(function(v){ st.vod = Array.isArray(v) ? v : []; })
-    .catch(function(){ st.vod = st.vod || []; });
+    .then(function(v){ st.vod = Array.isArray(v) ? v : []; return null; })
+    .catch(function(e){ st.vod = st.vod || []; return e; });
 }
 
 function diagnoseSeries(){
@@ -604,7 +604,11 @@ function deepVod(){
   repLine('');
   repLine('— تشخيص الأفلام والمسلسلات —');
   return loadVodLists()
-    .then(function(){
+    .then(function(err){
+      if (err){
+        repLine('الفيلم: مش قادر أجيب قائمة الأفلام — ' + err.message);
+        return;
+      }
       var movie = pickMovie();
       if (!movie){
         repLine('الفيلم: مفيش أفلام على السيرفر.');
